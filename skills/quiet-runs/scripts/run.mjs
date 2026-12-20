@@ -11,8 +11,8 @@ const argv = process.argv.slice(2);
 const dd = argv.indexOf('--');
 if (argv.includes('--help') || argv.includes('-h') || dd < 0 || dd === argv.length - 1) {
   console.log(`usage: node run.mjs [--keep 80] [--tail 12] [--log <dir>] [--all] -- <command ...>
-  One argument after -- ("npm test && npm run lint") runs through the shell (pipes, &&, globs work).
-  Several arguments (-- pytest -q -k "not slow") run as-is, quotes preserved. Prints:
+  One argument after -- ("npm test && npm run lint") runs through the shell as written (pipes, &&, globs).
+  Several arguments (-- pytest -q -k "not slow") are shell-quoted one by one, so your quotes survive. Prints:
     exit 0  -> one status line + the run's own summary line(s)
     exit !0 -> error/failure lines with context (max --keep lines) + the last --tail lines
   The full output is always saved (default: <tmp>/quiet-runs/) and its path printed, so you can grep it.
@@ -21,8 +21,8 @@ if (argv.includes('--help') || argv.includes('-h') || dd < 0 || dd === argv.leng
 }
 const opts = argv.slice(0, dd);
 const rest = argv.slice(dd + 1);
-const cmd = rest.join(' ');
-const viaShell = rest.length === 1 || process.platform === 'win32';
+const q = (a) => /^[A-Za-z0-9_\/.:=@%+,-]+$/.test(a) ? a : "'" + a.replace(/'/g, "'\\''") + "'";
+const cmd = rest.length === 1 || process.platform === 'win32' ? rest.join(' ') : rest.map(q).join(' ');
 const num = (f, d) => { const i = opts.indexOf(f); return i >= 0 ? Number(opts[i + 1]) : d; };
 const KEEP = num('--keep', 80), TAIL = num('--tail', 12);
 const logDir = (() => { const i = opts.indexOf('--log'); return i >= 0 ? opts[i + 1] : path.join(os.tmpdir(), 'quiet-runs'); })();
@@ -33,13 +33,12 @@ const log = fs.createWriteStream(logPath);
 
 const t0 = Date.now();
 const env = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', CI: process.env.CI || '1' };
-const child = viaShell ? spawn(cmd, { shell: true, env }) : spawn(rest[0], rest.slice(1), { env });
+const child = spawn(cmd, { shell: true, env });
 let buf = '';
 const onData = (d) => { const s = d.toString(); buf += s; log.write(s); };
 child.stdout.on('data', onData);
 child.stderr.on('data', onData);
-let notFound = false;
-child.on('error', (e) => { notFound = e.code === 'ENOENT'; buf += `\n[run.mjs] could not start: ${e.message}\n`; });
+child.on('error', (e) => { buf += `\n[run.mjs] could not start: ${e.message}\n`; });
 child.on('close', (code, signal) => {
   log.end();
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
@@ -47,7 +46,7 @@ child.on('close', (code, signal) => {
   const lines = buf.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r(?!\n)/g, '\n').split('\n');
   while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
   const total = lines.length;
-  const exit = notFound ? 127 : (code ?? (signal ? 128 : 1));
+  const exit = code ?? (signal ? 128 : 1);
   if (opts.includes('--all')) { console.log(lines.join('\n')); console.log(`[exit ${exit} · ${secs}s · log: ${logPath}]`); process.exit(exit); }
 
   const STRONG = /\b\d+\s+(passed|passing|failed|failing|pending|skipped|errors?|warnings?|tests?|specs?|examples?)\b|\bTests?:|Test Files|\bRan \d+ tests?|^OK\b|^ok\s|BUILD SUCCESS|compiled successfully|\bFinished\b|\bDone in\b|Found \d+ errors?|no (errors|issues|problems)/i;

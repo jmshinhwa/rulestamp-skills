@@ -35,3 +35,6 @@ Read-only scan of our 50 largest Claude Code transcripts (`bench/session-handoff
 
 ## Reproduce
 `Q=<folder> ANTHROPIC_API_KEY=… python3 bench/quiet-runs/quiet_bench.py` (clone the 4 repos at the SHAs above into <folder> as owner_repo, e.g. pallets_click; `pip install pytest -e click -e flask asgiref` into <folder>/venv, `npm install` in express and ufo). It runs the 4 commands above in both states and count tokens on the captured text. The breaks are one-line edits listed above.
+
+## Change after this bench (2026-12-20 ~21:13 UTC)
+A clean-install test found that `run.mjs -- sh -c '...'` lost its quotes (arguments were joined and re-parsed by the shell). Fix: several arguments after `--` are now shell-quoted one by one; a single string argument still runs as written (pipes, `&&`). Every command in this bench is plain words (letters, `/`, `-`, `.`, `=`), which the quoting leaves unchanged, so the numbers above stand. Re-tested: quoted `sh -c` script, `FOO=bar cmd` prefix, a piped single string, a missing command (exit 127), nested quotes (exit code kept).
