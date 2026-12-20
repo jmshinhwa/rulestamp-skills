@@ -1,0 +1,13 @@
+{
+  "name": "rulestamp",
+  "owner": { "name": "Rulestamp" },
+  "metadata": { "description": "Rulestamp agent skills — each with a checker script and a measured result", "version": "1.0.0" },
+  "plugins": [
+    {
+      "name": "rulestamp-skills",
+      "description": "Checks for what coding agents break or waste: tests, fixes, errors, dependencies, deploys, tokens, Stripe, n8n, Supabase.",
+      "source": "./",
+      "version": "1.0.0"
+    }
+  ]
+}

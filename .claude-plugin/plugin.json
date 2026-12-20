@@ -1,0 +1,10 @@
+{
+  "name": "rulestamp-skills",
+  "description": "12 agent skills that check what coding agents break or waste: weakened tests, bug fixes that don't lock, swallowed errors, made-up packages, unverified deploys, context bloat, noisy test output, Stripe webhooks, n8n soft-200, Supabase RLS. Each ships a zero-dependency checker and a measured result.",
+  "version": "1.0.0",
+  "author": { "name": "Rulestamp" },
+  "homepage": "https://github.com/jmshinhwa/rulestamp-skills",
+  "repository": "https://github.com/jmshinhwa/rulestamp-skills",
+  "license": "MIT",
+  "keywords": ["skills", "agent-skills", "claude-code", "codex", "cursor", "testing", "code-review", "tokens", "stripe", "n8n", "supabase"]
+}
